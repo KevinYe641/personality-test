@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>名著人格测试</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --primary:#6c63ff;
+      --primary-2:#8a84ff;
+      --text:#1f2430;
+      --sub:#6b7280;
+      --ok:#10b981;
+      --border:#e5e7eb;
+      --shadow:0 8px 24px rgba(31,36,48,.08);
+      --radius:16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body{
+      margin:0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(180deg,#eef2ff 0%, var(--bg) 30%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .app{
+      width:100%;
+      max-width: 520px;
+    }
+
+    .card{
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 16px;
+    }
+
+    .title{
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: .5px;
+      text-align: center;
+    }
+
+    .subtitle{
+      margin: 8px 0 0;
+      color: var(--sub);
+      text-align:center;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .topbar{
+      margin-top: 14px;
+      display:flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      color: var(--sub);
+      font-size: 13px;
+    }
+
+    .progress{
+      flex:1;
+      height: 8px;
+      background: #eef0f4;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress > span{
+      display:block;
+      height:100%;
+      width:0;
+      background: linear-gradient(90deg,var(--primary),var(--primary-2));
+      transition: width .25s ease;
+    }
+
+    .question-box{ margin-top: 14px; }
+
+    .question{
+      font-size: 18px;
+      line-height: 1.45;
+      margin: 4px 0 14px;
+      font-weight: 700;
+    }
+
+    .options{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:10px;
+    }
+
+    .option{
+      border:1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 12px;
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+      font-size: 15px;
+      line-height: 1.5;
+      transition: all .2s ease;
+    }
+
+    .option:hover{
+      border-color: #cfd5ff;
+      transform: translateY(-1px);
+    }
+
+    .option.selected{
+      border-color: var(--primary);
+      background: #f3f2ff;
+      box-shadow: 0 4px 12px rgba(108,99,255,.16);
+    }
+
+    .actions{
+      margin-top: 16px;
+      display:flex;
+      gap:10px;
+    }
+
+    .btn{
+      flex:1;
+      border:none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor:pointer;
+    }
+
+    .btn.secondary{
+      background: #eef0f5;
+      color:#2f3441;
+    }
+
+    .btn.primary{
+      background: linear-gradient(90deg,var(--primary),var(--primary-2));
+      color:#fff;
+    }
+
+    .btn:disabled{
+      opacity:.45;
+      cursor:not-allowed;
+      filter: grayscale(20%);
+    }
+
+    .tip{
+      margin-top:10px;
+      font-size: 13px;
+      color: #ef4444;
+      min-height: 18px;
+    }
+
+    .result-head{
+      text-align:center;
+      margin-bottom: 8px;
+    }
+
+    .emoji{
+      font-size: 44px;
+      margin-bottom: 6px;
+    }
+
+    .result-title{
+      font-size: 24px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .result-desc{
+      margin: 12px 0 0;
+      font-size: 15px;
+      line-height: 1.7;
+      color:#2f3441;
+      background:#f8f9ff;
+      border:1px solid #e7e9ff;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .score-board{
+      margin-top: 14px;
+      background:#fafafa;
+      border:1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .score-row{
+      display:flex;
+      justify-content: space-between;
+      font-size: 14px;
+      line-height: 1.8;
+      color:#374151;
+      border-bottom: 1px dashed #e5e7eb;
+      padding: 2px 0;
+    }
+    .score-row:last-child{ border-bottom:none; }
+
+    .footer{
+      margin-top: 14px;
+      text-align:center;
+      color:var(--sub);
+      font-size: 12px;
+    }
+
+    @media (max-width:380px){
+      .title{ font-size: 20px; }
+      .question{ font-size: 17px; }
+      .option{ font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card" id="appCard"></div>
+  </div>
+
+  <script>
+    // 六种人格定义
+    const personalities = {
+      zhenhuan: {
+        name: "甄嬛型",
+        emoji: "🌸",
+        desc: "你外柔内刚，情商与洞察力都在线。平时低调不抢戏，关键时刻却能稳住全场，是“温柔但不好惹”的代表。"
+      },
+      huafei: {
+        name: "华妃型",
+        emoji: "🔥",
+        desc: "你气场强、行动猛，爱憎分明不拐弯。你讨厌拖泥带水，主打一个“我说到做到”，天生自带主角压迫感。"
+      },
+      zhuge: {
+        name: "诸葛亮型",
+        emoji: "🧠",
+        desc: "你是策略大师，做事讲逻辑、重全局。别人看一步，你已经看三步，冷静克制，关键时刻总能拿出最优解。"
+      },
+      caocao: {
+        name: "曹操型",
+        emoji: "⚔️",
+        desc: "你务实果断，目标导向极强。你相信效率和结果，敢拍板、敢担责，属于“局势再乱也能控盘”的狠角色。"
+      },
+      wukong: {
+        name: "孙悟空型",
+        emoji: "🐒",
+        desc: "你机灵热血，反应快、执行快，遇事先上再说。你不爱被束缚，创意和爆发力拉满，是团队里的活力发动机。"
+      },
+      tangseng: {
+        name: "唐僧型",
+        emoji: "🕊️",
+        desc: "你原则感强、内心坚定，重视善意与长期价值。你也许不张扬，但在关键选择上总能守住底线，稳定军心。"
+      }
+    };
+
+    // 12道题，每道题4选项。每个选项可给1~2个人格加分（实现“不同加分”）
+    const questions = [
+      {
+        q: "1. 面对突发困难时，你更倾向于？",
+        options: [
+          { text: "先稳住情绪，暗中收集信息再出手", score: { zhenhuan: 2, zhuge: 1 } },
+          { text: "正面硬刚，先把场面压住", score: { huafei: 2, caocao: 1 } },
+          { text: "快速制定B计划，抓关键变量", score: { zhuge: 2, caocao: 1 } },
+          { text: "先冲上去试错，边打边找机会", score: { wukong: 2, huafei: 1 } }
+        ]
+      },
+      {
+        q: "2. 团队里有人拖后腿，你会？",
+        options: [
+          { text: "先私下沟通，给对方体面和改进空间", score: { tangseng: 2, zhenhuan: 1 } },
+          { text: "直接点名要求达标，规矩先立住", score: { huafei: 2, caocao: 1 } },
+          { text: "拆任务重排分工，让系统更高效", score: { zhuge: 2, caocao: 1 } },
+          { text: "带着他一起干，现场示范拉一把", score: { wukong: 2, tangseng: 1 } }
+        ]
+      },
+      {
+        q: "3. 你更欣赏哪种“赢法”？",
+        options: [
+          { text: "隐忍布局，最后一击制胜", score: { zhenhuan: 2, zhuge: 1 } },
+          { text: "气势压制，强者风范拿下", score: { huafei: 2, caocao: 1 } },
+          { text: "谋定后动，几乎零失误推进", score: { zhuge: 2, tangseng: 1 } },
+          { text: "灵活变招，逆风翻盘最过瘾", score: { wukong: 2, caocao: 1 } }
+        ]
+      },
+      {
+        q: "4. 朋友和原则冲突时，你通常会？",
+        options: [
+          { text: "先保关系，再慢慢引导回正轨", score: { zhenhuan: 2, tangseng: 1 } },
+          { text: "原则不能让，立刻划清边界", score: { tangseng: 2, huafei: 1 } },
+          { text: "权衡利弊，选对整体最优的方案", score: { zhuge: 2, caocao: 1 } },
+          { text: "看谁更靠谱，先跟能打赢的人走", score: { caocao: 2, wukong: 1 } }
+        ]
+      },
+      {
+        q: "5. 你在社交场合的默认状态是？",
+        options: [
+          { text: "低调观察，记住细节再行动", score: { zhenhuan: 2, zhuge: 1 } },
+          { text: "自带气场，谁主场谁说了算", score: { huafei: 2, caocao: 1 } },
+          { text: "理性聊天，重点是交换有效信息", score: { zhuge: 2, tangseng: 1 } },
+          { text: "活跃气氛，先把大家情绪拉满", score: { wukong: 2, huafei: 1 } }
+        ]
+      },
+      {
+        q: "6. 你最受不了哪种工作方式？",
+        options: [
+          { text: "信息不透明、暗箱操作", score: { zhenhuan: 2, tangseng: 1 } },
+          { text: "慢吞吞、没有执行力", score: { huafei: 2, wukong: 1 } },
+          { text: "拍脑袋决策、毫无逻辑", score: { zhuge: 2, tangseng: 1 } },
+          { text: "犹豫不决、错失战机", score: { caocao: 2, huafei: 1 } }
+        ]
+      },
+      {
+        q: "7. 计划被打乱时，你第一反应是？",
+        options: [
+          { text: "先稳住阵脚，避免情绪外泄", score: { zhenhuan: 2, tangseng: 1 } },
+          { text: "立刻追责，必须有人负责", score: { huafei: 2, caocao: 1 } },
+          { text: "重算路径，拿出替代方案", score: { zhuge: 2, caocao: 1 } },
+          { text: "随机应变，先冲出突破口", score: { wukong: 2, zhenhuan: 1 } }
+        ]
+      },
+      {
+        q: "8. 你心中的理想领导者更像？",
+        options: [
+          { text: "能共情、会平衡复杂关系的人", score: { zhenhuan: 2, tangseng: 1 } },
+          { text: "铁腕高效、说一不二的人", score: { huafei: 2, caocao: 1 } },
+          { text: "深谋远虑、善用人才的人", score: { zhuge: 2, caocao: 1 } },
+          { text: "敢闯敢拼、能带头冲锋的人", score: { wukong: 2, huafei: 1 } }
+        ]
+      },
+      {
+        q: "9. 你如何看待“规则”？",
+        options: [
+          { text: "规则是盾牌，也可成为策略工具", score: { zhenhuan: 2, zhuge: 1 } },
+          { text: "规则要服务效率，必要时可重写", score: { caocao: 2, huafei: 1 } },
+          { text: "规则是秩序核心，必须尽量遵守", score: { tangseng: 2, zhuge: 1 } },
+          { text: "太死板就打破，实战最重要", score: { wukong: 2, huafei: 1 } }
+        ]
+      },
+      {
+        q: "10. 遇到误解和流言时，你会？",
+        options: [
+          { text: "不急解释，用结果和时机回应", score: { zhenhuan: 2, caocao: 1 } },
+          { text: "当场反击，气势不能输", score: { huafei: 2, wukong: 1 } },
+          { text: "找源头、控传播、系统化止损", score: { zhuge: 2, zhenhuan: 1 } },
+          { text: "心态稳住，尽量以和为贵", score: { tangseng: 2, zhenhuan: 1 } }
+        ]
+      },
+      {
+        q: "11. 你做重大决定最依赖？",
+        options: [
+          { text: "直觉+人性判断", score: { zhenhuan: 2, huafei: 1 } },
+          { text: "形势与收益，成败先算清", score: { caocao: 2, zhuge: 1 } },
+          { text: "数据和推演，尽量可验证", score: { zhuge: 2, tangseng: 1 } },
+          { text: "机会窗口，先抓住再优化", score: { wukong: 2, caocao: 1 } }
+        ]
+      },
+      {
+        q: "12. 如果你穿越进名著世界，你最像？",
+        options: [
+          { text: "在复杂关系中成长并逆袭的人", score: { zhenhuan: 2, tangseng: 1 } },
+          { text: "自信强势、宁折不弯的人", score: { huafei: 2, wukong: 1 } },
+          { text: "运筹帷幄、以智取胜的人", score: { zhuge: 2, caocao: 1 } },
+          { text: "自由不羁、一路打怪升级的人", score: { wukong: 2, huafei: 1 } }
+        ]
+      }
+    ];
+
+    const state = {
+      current: 0,
+      answers: Array(questions.length).fill(null),
+      scores: {
+        zhenhuan: 0,
+        huafei: 0,
+        zhuge: 0,
+        caocao: 0,
+        wukong: 0,
+        tangseng: 0
+      }
+    };
+
+    const appCard = document.getElementById("appCard");
+
+    function renderQuestion() {
+      const q = questions[state.current];
+      const selected = state.answers[state.current];
+      const progress = ((state.current) / questions.length) * 100;
+
+      appCard.innerHTML = `
+        <h1 class="title">名著人格测试</h1>
+        <p class="subtitle">12题看穿你的“古典主角气质”</p>
+
+        <div class="topbar">
+          <span>第 ${state.current + 1} / ${questions.length} 题</span>
+          <div class="progress"><span style="width:${progress}%;"></span></div>
+        </div>
+
+        <div class="question-box">
+          <div class="question">${q.q}</div>
+          <div class="options">
+            ${q.options.map((op, idx) => `
+              <button class="option ${selected === idx ? 'selected' : ''}" data-idx="${idx}">
+                ${String.fromCharCode(65 + idx)}. ${op.text}
+              </button>
+            `).join("")}
+          </div>
+          <div class="tip" id="tip"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn secondary" id="prevBtn" ${state.current === 0 ? "disabled" : ""}>上一题</button>
+          <button class="btn primary" id="nextBtn">${state.current === questions.length - 1 ? "查看结果" : "下一题"}</button>
+        </div>
+      `;
+
+      document.querySelectorAll(".option").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.answers[state.current] = Number(btn.dataset.idx);
+          renderQuestion();
+        });
+      });
+
+      document.getElementById("prevBtn").addEventListener("click", () => {
+        if (state.current > 0) {
+          state.current--;
+          renderQuestion();
+        }
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        const tip = document.getElementById("tip");
+        if (state.answers[state.current] === null) {
+          tip.textContent = "请先选择一个选项再继续～";
+          return;
+        }
+        tip.textContent = "";
+
+        if (state.current < questions.length - 1) {
+          state.current++;
+          renderQuestion();
+        } else {
+          calculateAndRenderResult();
+        }
+      });
+    }
+
+    function calculateAndRenderResult() {
+      // 清空并重算
+      Object.keys(state.scores).forEach(k => state.scores[k] = 0);
+
+      questions.forEach((q, i) => {
+        const picked = state.answers[i];
+        const scoreMap = q.options[picked].score;
+        Object.keys(scoreMap).forEach(type => {
+          state.scores[type] += scoreMap[type];
+        });
+      });
+
+      // 找最高分；若并列按预设优先级选更“稳定”的一个
+      const priority = ["zhuge", "zhenhuan", "caocao", "wukong", "huafei", "tangseng"];
+      const maxScore = Math.max(...Object.values(state.scores));
+      const winners = Object.keys(state.scores).filter(k => state.scores[k] === maxScore);
+      const winner = priority.find(k => winners.includes(k)) || winners[0];
+      const result = personalities[winner];
+
+      const scoreRows = Object.keys(personalities).map(k => {
+        return `<div class="score-row"><span>${personalities[k].name}</span><strong>${state.scores[k]}分</strong></div>`;
+      }).join("");
+
+      appCard.innerHTML = `
+        <h1 class="title">你的测试结果</h1>
+        <div class="result-head">
+          <div class="emoji">${result.emoji} 🎭</div>
+          <h2 class="result-title">${result.name}</h2>
+        </div>
+        <p class="result-desc">${result.desc}</p>
+
+        <div class="score-board">
+          ${scoreRows}
+        </div>
+
+        <div class="actions">
+          <button class="btn secondary" id="restartBtn">重新测试</button>
+          <button class="btn primary" id="reviewBtn">回看答案</button>
+        </div>
+        <div class="footer">小提示：人格没有好坏，只有风格差异 ✨</div>
+      `;
+
+      document.getElementById("restartBtn").addEventListener("click", () => {
+        state.current = 0;
+        state.answers = Array(questions.length).fill(null);
+        Object.keys(state.scores).forEach(k => state.scores[k] = 0);
+        renderQuestion();
+      });
+
+      document.getElementById("reviewBtn").addEventListener("click", () => {
+        state.current = 0;
+        renderQuestion();
+      });
+    }
+
+    renderQuestion();
+  </script>
+</body>
+</html>
